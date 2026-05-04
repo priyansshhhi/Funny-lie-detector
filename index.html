@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Lie Detector 💚</title>
+<style>
+  :root{
+    --bg:#e9f6ec; --bg2:#d4ecd8; --ink:#234a32; --soft:#6b8a76;
+    --card:#ffffff; --primary:#5fae7a; --primary-ink:#ffffff;
+    --truth:#5fae7a; --lie:#e06b6b; --border:rgba(95,174,122,.25);
+    --shadow:0 10px 30px -14px rgba(60,120,80,.35);
+    --radius:20px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Quicksand",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(ellipse at top,#f1faf3 0%,transparent 60%),
+      radial-gradient(ellipse at bottom right,#cfe7d4 0%,transparent 55%),
+      var(--bg);
+    min-height:100vh;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:40px 20px 60px}
+  header{text-align:center;margin-bottom:28px}
+  .eyebrow{font-size:11px;letter-spacing:.35em;text-transform:uppercase;opacity:.55}
+  h1{font-size:42px;margin:10px 0 6px;color:var(--primary);letter-spacing:-.5px;font-weight:700}
+  .sub{opacity:.7;font-size:14px;margin:0}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+  textarea,input[type=text]{
+    width:100%;border:1px solid var(--border);border-radius:14px;padding:14px;
+    font:inherit;color:var(--ink);background:#fbfffc;outline:none;resize:none;
+  }
+  textarea:focus,input:focus{box-shadow:0 0 0 3px rgba(95,174,122,.18)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center;justify-content:space-between}
+  button.primary{
+    background:var(--primary);color:var(--primary-ink);border:none;padding:12px 22px;
+    border-radius:14px;font-weight:600;font-size:15px;cursor:pointer;transition:.2s;
+  }
+  button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 16px -8px rgba(95,174,122,.6)}
+  button.primary:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  button.ghost{background:transparent;color:var(--soft);border:none;cursor:pointer;font:inherit;text-decoration:underline}
+  .meter{margin-top:22px;background:#eef6f0;border-radius:999px;height:14px;overflow:hidden;border:1px solid var(--border)}
+  .fill{height:100%;width:0%;background:linear-gradient(90deg,var(--truth),#a3d3b0,#e0c97a,var(--lie));
+        transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+  .verdict{margin-top:18px;text-align:center;display:none}
+  .verdict.show{display:block;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+  .verdict .label{font-size:12px;letter-spacing:.3em;text-transform:uppercase;opacity:.55}
+  .verdict .word{font-size:34px;font-weight:700;margin:6px 0 4px}
+  .verdict .pct{font-size:14px;opacity:.7}
+  .verdict.truth .word{color:var(--truth)}
+  .verdict.lie .word{color:var(--lie)}
+  .verdict.mixed .word{color:#c9962b}
+  .scanning{margin-top:18px;text-align:center;font-size:13px;opacity:.7;display:none}
+  .scanning.show{display:block}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--primary);margin:0 2px;animation:bounce 1s infinite}
+  .dot:nth-child(2){animation-delay:.15s}.dot:nth-child(3){animation-delay:.3s}
+  .history{margin-top:24px}
+  .history h3{font-size:12px;letter-spacing:.3em;text-transform:uppercase;opacity:.55;margin:0 0 10px;font-weight:600}
+  .item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:14px}
+  .item .stmt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}
+  .tag{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:.05em}
+  .tag.truth{background:rgba(95,174,122,.15);color:var(--truth)}
+  .tag.lie{background:rgba(224,107,107,.15);color:var(--lie)}
+  .tag.mixed{background:rgba(201,150,43,.15);color:#c9962b}
+  footer{text-align:center;margin-top:30px;font-size:12px;opacity:.5}
+  @keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}
+  @keyframes bounce{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-5px);opacity:1}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <p class="eyebrow">For fun only</p>
+      <h1>Lie Detector</h1>
+      <p class="sub">type a statement, let the meter decide</p>
+    </header>
+
+    <section class="card">
+      <textarea id="stmt" rows="3" placeholder="Type a statement to analyze..."></textarea>
+      <div class="row">
+        <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer">
+          <input type="checkbox" id="dramatic" checked style="accent-color:var(--primary)"/>
+          dramatic mode
+        </label>
+        <button class="primary" id="go">Analyze</button>
+      </div>
+
+      <div class="scanning" id="scanning">scanning<span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+
+      <div class="meter"><div class="fill" id="fill"></div></div>
+
+      <div class="verdict" id="verdict">
+        <div class="label">verdict</div>
+        <div class="word" id="word">—</div>
+        <div class="pct" id="pct"></div>
+      </div>
+    </section>
+
+    <div class="history">
+      <h3>Recent <button class="ghost" id="clear" style="float:right;font-size:11px;letter-spacing:normal;text-transform:none">clear</button></h3>
+      <div id="list"></div>
+    </div>
+
+    <footer>made with care · 100% pseudoscience</footer>
+  </div>
+
+<script>
+const KEY="lie-detector.v1";
+const $=id=>document.getElementById(id);
+let history=JSON.parse(localStorage.getItem(KEY)||"[]");
+
+function score(text){
+  // deterministic pseudo-score from text hash + length quirks
+  let h=0;
+  for(let i=0;i<text.length;i++){h=(h*31+text.charCodeAt(i))>>>0}
+  let s=h%101; // 0..100
+  // tilt by punctuation/keywords for fun
+  const t=text.toLowerCase();
+  if(/never|always|everyone|nobody|i swear|trust me|honestly/.test(t)) s=Math.min(100,s+18);
+  if(/maybe|i think|probably|kind of|sort of/.test(t)) s=Math.max(0,s-10);
+  if(text.length<8) s=Math.max(0,s-15);
+  return s;
+}
+
+function verdict(s){
+  if(s<35) return {kind:"truth",word:"Truth"};
+  if(s>65) return {kind:"lie",word:"Lie"};
+  return {kind:"mixed",word:"Half-truth"};
+}
+
+function render(){
+  const list=$("list");
+  if(!history.length){list.innerHTML='<div style="opacity:.5;font-size:13px;text-align:center;padding:14px">no scans yet</div>';return}
+  list.innerHTML=history.slice(0,8).map(h=>`
+    <div class="item">
+      <span class="stmt">${escapeHtml(h.text)}</span>
+      <span class="tag ${h.kind}">${h.word} ${h.score}%</span>
+    </div>`).join("");
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
+
+$("go").addEventListener("click",async()=>{
+  const text=$("stmt").value.trim();
+  if(!text) return;
+  const dramatic=$("dramatic").checked;
+  const s=score(text);
+  const v=verdict(s);
+
+  $("verdict").classList.remove("show","truth","lie","mixed");
+  $("fill").style.width="0%";
+  $("scanning").classList.add("show");
+  $("go").disabled=true;
+
+  await new Promise(r=>setTimeout(r,dramatic?1600:300));
+  $("fill").style.width=s+"%";
+  await new Promise(r=>setTimeout(r,dramatic?1500:400));
+
+  $("scanning").classList.remove("show");
+  $("word").textContent=v.word;
+  $("pct").textContent=s+"% deception";
+  const vd=$("verdict");
+  vd.classList.add("show",v.kind);
+  $("go").disabled=false;
+
+  history.unshift({text,score:s,kind:v.kind,word:v.word});
+  history=history.slice(0,20);
+  localStorage.setItem(KEY,JSON.stringify(history));
+  render();
+});
+
+$("clear").addEventListener("click",()=>{history=[];localStorage.setItem(KEY,"[]");render()});
+$("stmt").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))$("go").click()});
+render();
+</script>
+</body>
+</html>
